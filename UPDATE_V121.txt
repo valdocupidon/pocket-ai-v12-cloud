@@ -1,0 +1,18 @@
+POCKET AI PRO V12.1 - UPDATE ONLY
+1. Anvan ou fè deploy, ekspòte ansyen Results CSV, Quotes CSV, Comparison CSV.
+   Render Free kapab pèdi journal lokal sou redeploy.
+2. Dezip fichye sa a. Sou menm GitHub repo pocket-ai-v12-cloud > Add file > Upload files.
+3. Upload 7 fichye ki nan folder update la (Dockerfile, cloud.py, cloud_socket.py, api_panel.js, panel.html, panel.js, panel.css). Ou ka ajoute UPDATE_V121.txt tou.
+   Yo dwe nan rasin repo a (menm kote cloud.py / Dockerfile te deja ye).
+   Pa efase okenn lòt fichye. Commit changes: V12.1 WebSocket and strategy research.
+4. Render Auto-Deploy. Si li pa kòmanse, Manual Deploy > Deploy latest commit.
+   Pa bezwen chanje kredansyèl Render yo. Dockerfile enstale websockets 16.0 epi rekreye web folder la.
+5. Lè deploy la Live, ouvri menm URL HTTPS la sou laptop ak iPhone. Rafrechi paj la.
+   Verifye V12.1 CLOUD, WebSocket, Clock synced. Si WS pa disponib, paj la itilize HTTP fallback.
+6. Enable sound sou chak aparèy. BUY = son monte; SELL = son desann. Safari ka limite son lè paj la an background; pa gen push notification.
+7. Opsyon Momentum / Rejection only: filtè sou afichaj aparèy ou sèlman, pa efase okenn règ sou sèvè a. Off pa default. Tout siyal yo toujou anrejistre sou sèvè a. Shadow summary konpare 5s / +0s.
+8. Latency CSV: ekspòte nan chak aparèy. Se mezi estime ak clock sync, RTT, ak uncertainty. Sa pa mezire egzekisyon broker. Fichye latansi lokal la kenbe jouk paj la reload (max 5000).
+9. Si koneksyon an pa fre oswa laj siyal estimated + uncertainty >3s, BUY/SELL vin STALE.
+10. Nouvo done pou validasyon; pa gen prediksyon garanti oswa lòd otomatik.
+
+TEST: tès lokal Python scanner, WebSocket handshake/auth origin rejection, JS simulated device clock, filter, dedup ak stale cutoff pase. Browser reyèl/iPhone ak Render poko teste. Pa bay modpas/kle API nan GitHub.

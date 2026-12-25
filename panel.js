@@ -51,14 +51,21 @@ function draw(s={}){
  el("entry").textContent="Pri nan moman scan: "+fmt(v.entry);
  el("scan").disabled=acting||!s.connected||!s.monitoring||!s.fresh||active||!!s.outcomes?.pending||!!s.comparison?.pending||!(auto.warmup>=3);
 }
-async function poll(){if(busy)return;busy=true;try{const s=await send("state");if(!s)throw Error();draw(s);}catch{draw();}finally{busy=false;}}
+async function poll(){if(busy)return;busy=true;try{const s=await send("state");if(s)draw(s);}catch{draw();}finally{busy=false;}}
 async function act(type,args){if(acting)return;acting=true;el("message").textContent="";if(current)draw(current);try{const r=await send(type,args);if(!r?.ok)throw Error(r?.error||"Aksyon an pa mache.");}catch(e){el("message").textContent=e.message;}finally{acting=false;await poll();}}
 el("start").onclick=()=>{const asset=el("asset").value.trim();if(!asset){el("message").textContent="Chwazi pè OTC a.";return;}act("startMonitor",{asset});};
 el("stop").onclick=()=>act("stopMonitor");el("disconnect").onclick=()=>act("stop");
 el("scan").onclick=()=>act("scan",{tf:Number(el("tf").value),expiry});
 for(const id of ["exp5","exp10"])el(id).onclick=()=>{expiry=Number(el(id).dataset.exp);for(const k of ["exp5","exp10"])el(k).classList.toggle("selected",k===id);configure();};
 el("tf").onchange=()=>configure();
-setInterval(poll,250);poll();
+// Draw full frames on server push; update signal freshness locally between pushes.
+function renderTick(){
+ const s=LivePanel.tick();if(!s)return;
+ const status=s.auto?.signal?.status;const old=el("direction").textContent;
+ if(["BUY","SELL"].includes(old)&&(!["BUY","SELL"].includes(status)||!s.fresh))draw(s);
+ else if(["BUY","SELL"].includes(status))drawTiming(s);
+}
+setInterval(renderTick,150);
 
 function drawOutcomes(o){
  const c=o.counts;el("wins").textContent=c.WIN;el("losses").textContent=c.LOSS;el("ties").textContent=c.TIE;el("voids").textContent=c.VOID;
@@ -82,9 +89,26 @@ function syncCloud(s){
  if(settings&&!acting){el("tf").value=settings.tf;expiry=settings.expiry;el("autoMode").checked=settings.enabled;for(const id of ["exp5","exp10"])el(id).classList.toggle("selected",Number(el(id).dataset.exp)===expiry);}
  const v=s.auto?.signal,output=s.output;
  const visible=output&&["BUY","SELL"].includes(v?.status)&&s.fresh;
- el("timing").textContent=visible?"Signal age: "+Math.max(0,s.server_now-output.at).toFixed(2)+"s · Request RTT: "+(s.requestSeconds||0).toFixed(2)+"s · Server publication delay: "+Math.max(0,output.published_at-output.at).toFixed(2)+"s":"Signal age: —";
- if(visible&&lastSound!==output.id){lastSound=output.id;if(soundCtx?.state==="running"){const osc=soundCtx.createOscillator(),g=soundCtx.createGain();osc.frequency.value=output.direction==="BUY"?700:420;g.gain.value=.13;osc.connect(g);g.connect(soundCtx.destination);osc.start();osc.stop(soundCtx.currentTime+.16);}}
+ drawTiming(s);
+ if(visible&&lastSound!==output.id&&document.visibilityState==="visible"){lastSound=output.id;if(soundCtx?.state==="running"){
+   const t=soundCtx.currentTime,notes=output.direction==="BUY"?[600,900]:[500,300];
+   notes.forEach((hz,i)=>{const osc=soundCtx.createOscillator(),g=soundCtx.createGain();const start=t+i*.13;osc.frequency.value=hz;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.12,start+.02);g.gain.exponentialRampToValueAtTime(.001,start+.12);osc.connect(g);g.connect(soundCtx.destination);osc.start(start);osc.stop(start+.13);});
+ }}
  const list=el("compareRows");list.replaceChildren();
  for(const x of s.comparison?.groups||[]){const r=document.createElement("div");r.className="compare-row";const n=x.WIN+x.LOSS;r.textContent=x.expiry+"s · +"+x.delay+"s   |   "+x.WIN+" W / "+x.LOSS+" L / "+x.VOID+" V / "+x.TIE+" T   |   "+(n?(100*x.WIN/n).toFixed(1)+"%":"—");list.append(r);}
  if(s.comparison?.warning){const r=document.createElement("p");r.textContent=s.comparison.warning;list.append(r)}
 }
+
+function drawTiming(s){
+ const v=s.auto?.signal,m=s.latency,visible=s.output&&["BUY","SELL"].includes(v?.status)&&s.fresh;
+ el("transport").textContent=(s.transport||"Connecting…")+(s.clockReady?" · Clock synced":" · Syncing clock");
+ el("latencyCount").textContent=LivePanel.latencyCount()+" signal deliveries · this device";
+ el("timing").textContent=visible&&m?"Signal age: "+Math.max(0,m.ageMs)+" ms · Delivery ≈ "+m.deliveryMs+" ms (±"+m.uncertaintyMs+") · RTT "+m.rttMs+" ms · Server "+m.serverMs+" ms":"Signal age: —"+(s.requestSeconds!=null?" · RTT "+Math.round(s.requestSeconds*1000)+" ms":"");
+}
+el("filterMode").checked=LivePanel.getFilter();el("filterMode").onchange=()=>LivePanel.setFilter(el("filterMode").checked);
+el("exportLatency").onclick=()=>LivePanel.exportLatency();
+LivePanel.subscribe(s=>{
+ draw(s);
+ const list=el("researchRows");list.replaceChildren();
+ for(const [name,c] of Object.entries(s.strategy_research||{})){const r=document.createElement("div");r.className="compare-row";const n=c.WIN+c.LOSS;r.textContent=name+" · "+c.WIN+" W / "+c.LOSS+" L / "+c.VOID+" V / "+c.TIE+" T · "+(n?(100*c.WIN/n).toFixed(1)+"%":"—");list.append(r);}
+});

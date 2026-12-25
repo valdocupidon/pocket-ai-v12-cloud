@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from live import Feed, Handler, ROOT
 from comparison import Comparison
+from cloud_socket import StateHub
 class Engine:
     def __init__(self):
         self.proc=subprocess.Popen(['node',str(ROOT.parent/'engine.cjs')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
@@ -55,13 +56,15 @@ class CloudFeed(Feed):
                     ok,msg=self.register_signal(d)
                     if ok:
                         self.comparison.register(self.paper.pending,b)
-                        self.last_output={'id':str(self.gen)+'-'+str(b['seq']),'at':b['at'],'published_at':time.time(),'direction':v['status'],'asset':asset}
+                        self.last_output={'id':self.paper.session+'-'+str(self.gen)+'-'+str(b['seq']),'at':b['at'],'published_at':time.time(),'direction':v['status'],'asset':asset}
                     else:self.engine_error=msg
             self.engine_error=''
             if self.auto_enabled and not self.paper.pending and not self.comparison.pending and self.fresh() and not v.get('active') and self.view.get('run',0)>=3:
                 self.engine.call('scan',tf=self.tf,expiry=self.expiry)
         except Exception:
             self.engine_error='Scanner engine unavailable · restart service';self.auto_enabled=False
+        finally:
+            if hasattr(self,'hub'):self.hub.notify()
     def watchdog(self):
         while True:
             time.sleep(.25)
@@ -70,6 +73,16 @@ class CloudFeed(Feed):
                 if self.asset and not self.fresh() and self.view.get('run',0):
                     try:self.engine.call('stop',reason='API price stale or market inactive');self.view=self.engine.call('state',tf=self.tf)
                     except Exception:self.engine_error='Scanner engine unavailable'
+    def strategy_research(self):
+        # Prespecified shadow group; candidates do not change rules or registration.
+        # Show at the same observation horizon and zero added delay for every group.
+        groups={n:{'WIN':0,'LOSS':0,'VOID':0,'TIE':0} for n in ('Momentum / Rejection','Breakout only','Other')}
+        for row in self.comparison.rows:
+            if row['delay_sec']!=0 or row['expiry_sec']!=5:continue
+            names=[x.split(' · ')[0] for x in row['strategies'].split(' + ')]
+            group='Momentum / Rejection' if any(n in ('Dynamic Momentum','Trend Momentum','Dynamic Rejection') for n in names) else 'Breakout only' if names and set(names)=={'Dynamic Breakout'} else 'Other'
+            groups[group][row['result']]+=1
+        return groups
     def snapshot(self):
         with self.lock:
             try:self.view=self.engine.call('state',tf=self.tf)
@@ -85,8 +98,9 @@ class CloudFeed(Feed):
             last=self.events[-1] if self.events else {}
             note=self.status
             if last:note+=' · Price age: '+str(round(max(0,time.time()-last['at']),2))+'s'
-            return dict(connected=bool(self.symbols),monitoring=bool(self.asset),asset=self.symbols.get(self.asset,{}).get('name',self.asset),assetId=self.asset,quote=last.get('close') if fresh else None,quoteStatus=self.status,fresh=fresh,run=self.view.get('run',0),note=self.engine_error or self.catalog_error or note,auto=self.view.get('auto',{}),chartHistory=self.view.get('chartHistory'),outcomes=self.paper.snapshot(),comparison=self.comparison.snapshot(),settings={'tf':self.tf,'expiry':self.expiry,'enabled':self.auto_enabled},output=out,server_now=time.time())
+            return dict(connected=bool(self.symbols),monitoring=bool(self.asset),asset=self.symbols.get(self.asset,{}).get('name',self.asset),assetId=self.asset,quote=last.get('close') if fresh else None,quoteStatus=self.status,fresh=fresh,run=self.view.get('run',0),note=self.engine_error or self.catalog_error or note,auto=self.view.get('auto',{}),chartHistory=self.view.get('chartHistory'),outcomes=self.paper.snapshot(),comparison=self.comparison.snapshot(),strategy_research=self.strategy_research(),settings={'tf':self.tf,'expiry':self.expiry,'enabled':self.auto_enabled},output=out,server_now=time.time())
 class CloudHandler(Handler):
+    protocol_version='HTTP/1.1'
     def authorized(self):
         expected='Basic '+base64.b64encode(('valdo:'+self.server.password).encode()).decode()
         supplied=self.headers.get('Authorization','')
@@ -94,8 +108,11 @@ class CloudHandler(Handler):
     def challenge(self):
         self.send_response(401);self.send_header('WWW-Authenticate','Basic realm="Pocket AI Cloud"');self.send_header('Cache-Control','no-store');self.send_header('Content-Length','0');self.end_headers()
     def do_GET(self):
+        if self.path in ('/panel.css?v=121','/panel.js?v=121','/api_panel.js?v=121'):self.path=self.path.split('?')[0]
         if self.path=='/health':return self.reply(200,{'ok':True})
+        if self.path=='/ws':return self.server.hub.serve(self)
         if not self.authorized():return self.challenge()
+        if self.path=='/api/ws-ticket':return self.reply(200,{'ticket':self.server.hub.ticket()})
         if self.path=='/api/compare.csv':
             with self.server.feed.lock:data=self.server.feed.comparison.export()
             return self.reply(200,data,'text/csv; charset=utf-8')
@@ -127,8 +144,9 @@ def main():
     server=ThreadingHTTPServer(('0.0.0.0',port),CloudHandler)
     server.password=pw;server.origin=(os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('DASHBOARD_ORIGIN') or f'http://localhost:{port}').rstrip('/')
     server.feed=CloudFeed(key)
+    server.hub=StateHub(server.feed);server.feed.hub=server.hub
     threading.Thread(target=server.feed.load,daemon=True).start()
     threading.Thread(target=server.feed.watchdog,daemon=True).start()
-    print('Pocket AI V12 Cloud running on port',port,flush=True)
+    print('Pocket AI V12.1 Cloud running on port',port,flush=True)
     server.serve_forever()
 if __name__=='__main__':main()
