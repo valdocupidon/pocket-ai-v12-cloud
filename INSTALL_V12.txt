@@ -1,0 +1,39 @@
+POCKET AI PRO V12 CLOUD
+======================
+Yon vèsyon apa; pa ranplase V11.3 sou Mac ou. Pa gen lòd otomatik.
+Yon sèl pair aktif pataje ant iPhone ak laptop. Tout pair Pocket Option OTC ki disponib nan katalòg la ka chwazi.
+
+GITHUB + RENDER (nouvo repo, pa efase ansyen pwojè a)
+1. Dezip POCKET_AI_V12_CLOUD.zip. Louvri folder POCKET_AI_V12_CLOUD.
+2. Sou GitHub, kreye yon nouvo repo PRIVATE, tankou pocket-ai-v12-cloud.
+3. Upload TOUT sa ki anndan folder la, enkli folder web, Dockerfile, render.yaml, cloud.py, live.py, engine.cjs, history_source.js, comparison.py, paper_store.py. Dockerfile dwe nan rasin repo a. Fè Commit changes.
+4. Sou Render, New > Web Service > konekte nouvo repo GitHub la.
+5. Name: pocket-ai-v12-cloud (oswa non disponib).
+   Language/Runtime: Docker. Root directory: kite vid si Dockerfile nan rasin.
+   Instance type: Free pou premye tès. Pa bezwen Build/Start Command ak Dockerfile.
+6. Nan Environment Variables, ajoute:
+   OTCFEED_API_KEY       = kle OTCFeed ou (pa mete li nan GitHub)
+   DASHBOARD_PASSWORD   = yon nouvo modpas fò (12+ karaktè)
+   Pa itilize kle API a kòm modpas. Pa voye modpas/kle nan screenshot.
+7. Deploy. Lè Render montre Live, ouvri URL HTTPS li bay la.
+8. Browser ap mande username: valdo
+   Password: modpas ou mete nan DASHBOARD_PASSWORD.
+9. Ouvri menm URL la sou iPhone (Safari) ak laptop. Toude gen menm eta.
+10. Chwazi pair, KONEKTE. Chwazi bouji M1, 5s oswa 10s. SCAN NOW se scan manyèl; AUTO SIGNALS se scan otomatik sèvè a (dezaktive pa default).
+    Opsyon 5/10 se ekspirasyon prensipal simulasyon an, se pa timeframe bouji a.
+    Enable sound: klike yon fwa sou chak aparèy. Son mande paj aktif; pa gen push notification ni garanti son/background iOS.
+
+REZILTA
+WIN/LOSS/TIE/VOID = konparezon pri OTCFeed, PA rezilta reyèl broker.
+Chak siyal konfime anrejistre prensipal + 6 variants (5s/10s ak +0/+1/+2 segonn). +0 itilize pri ki te detekte; +1/+2 ap tann premye quote nan oswa apre lè siyal la anrejistre sou sèvè a + reta. Pa gen pri envante.
+Prensipal anrejistre yon sèl rezilta pou chak siyal. Comparison gen 6 obsèvasyon ki korele, pa konte yo kòm 6 endepandan.
+Yon nouvo scan tann tout fenèt yo fin regle. Filtè observed-only aktive; rès règ V11.3 konsève.
+Siyal direksyon yo vin STALE si yo pi gran pase 3 segonn oswa si done/retard rezo pa bon.
+Signal age, Request RTT, Server publication delay pa mezire reta egzekisyon broker oswa reta yon notifikasyon background.
+Telechaje Results CSV, Quotes CSV ak Comparison CSV souvan.
+Render Free dòmi apre inaktivite; pa garanti scanner kouri 24/7. Sistèm fichye lokal Free efemè: done ka pèdi apre restart/deploy. Pou retansyon alontèm, itilize yon persistent disk sou yon plan ki sipòte l epi mete RESULTS_DIR=/var/data/results (disk mount /var/data). Nou pa t mete yon bazdone ekstèn ni persistent disk otomatikman.
+Pou pwoteje done, itilize HTTPS URL Render la, pa pataje modpas.
+Si kle API te parèt nan chat/screenshot, revoke/regenerate li nan OTCFeed dashboard.
+
+VALIDASYON
+Tès lokal sou done sentetik: primary settlement, 6 comparisons, auth, health route. Tès pa sèvi ak kle API reyèl. Render build/deploy ak latency sou iPhone dwe verifye apre upload.

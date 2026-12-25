@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: pocket-ai-v12-cloud
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OTCFEED_API_KEY
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false

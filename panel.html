@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket AI Pro V12 CLOUD</title><link rel="stylesheet" href="panel.css"></head>
+<body><header><div class="brand"><span class="mark" aria-hidden="true">◈</span><div><h1>POCKET AI <span>PRO</span></h1><p>Auto Scanner · V12 CLOUD</p></div></div><button class="icon-button" id="disconnect" aria-label="Dekonekte" title="Dekonekte" disabled>⏻</button></header>
+<main>
+<div class="connection"><span class="dot" id="dot"></span><span id="connection">Pa konekte</span><span class="chip">OTCFEED LIVE</span></div>
+<section class="card asset-card">
+<div class="asset-input"><select id="asset" aria-label="Pocket Option OTC pair"><option value="">Loading pairs…</option></select><button class="secondary" id="start" disabled>KONEKTE</button></div>
+<div class="quote-row"><div><span class="label">DÈNYE PRI</span><div class="price" id="quote">—</div></div><div class="mini"><span id="quality">Tann done</span><button class="text-button" id="stop" disabled>Chanje pè / Stop</button></div></div>
+<button id="reload" class="text-button">Reload pairs</button><p id="captureNote" class="hint">Chwazi pè Pocket Option OTC epi konekte.</p>
+</section>
+<section class="card settings-card">
+<div class="section-head"><h2><span class="auto-dot"></span> AUTO SCAN</h2><span class="hint">5 règ · Cloud</span></div>
+<div class="scan-config"><div><label for="tf">Bouji</label><select id="tf" aria-label="Bouji konstwi"><option value="5">5s</option><option value="10">10s</option><option value="60" selected>M1</option></select></div><div><label>Expiry rechèch</label><div class="segmented"><button class="segment selected" data-exp="5" id="exp5" type="button">5 sec</button><button class="segment" data-exp="10" id="exp10" type="button">10 sec</button></div></div></div>
+<div class="signal" id="signal" data-state="READY"><small id="signalLabel">REZILTA SCAN</small><strong id="direction">READY</strong></div>
+<button id="scan" disabled><span>⌕</span> SCAN NOW</button>
+<div class="cloud-control"><label><input id="autoMode" type="checkbox"> AUTO SIGNALS</label><button id="sound" class="text-button">Enable sound</button></div><p id="timing" class="hint">Signal age: —</p><p id="message" role="status"></p>
+<div class="rules" id="rules"><span data-rule="confirmation">Momentum</span><span data-rule="breakout">Breakout</span><span data-rule="rejection">Rejection</span><span data-rule="power">Power + S/R</span><span data-rule="repeat">Repeat Pattern</span></div>
+<p id="matched" class="match-label">Estrateji: —</p><p id="reason" class="hint" role="status">Prè pou analize mouvman pri a.</p><p id="entry" class="small">Pri nan moman scan: —</p>
+</section>
+<section class="card outcome-card">
+<div class="section-head"><h2>Rezilta siyal</h2><button id="exportResults" class="text-button" type="button">↓ Results CSV</button></div>
+<div class="outcome-counts"><div class="win"><small>WIN</small><strong id="wins">0</strong></div><div class="loss"><small>LOSS</small><strong id="losses">0</strong></div><div><small>TIE</small><strong id="ties">0</strong></div><div><small>VOID</small><strong id="voids">0</strong></div></div>
+<div class="zone-meta"><span>Win rate: <strong id="winRate">—</strong></span><span id="pendingOutcome">Pa gen siyal</span></div>
+<p class="hint" id="outcomeWarning">Simile sou pri API, pa rezilta broker.</p><div class="zone-meta"><span id="rawCount">0 pri anrejistre</span><button id="exportQuotes" class="text-button" type="button">↓ Quotes CSV</button></div>
+<details><summary>5 dènye rezilta</summary><div id="outcomeRows" class="outcome-rows"></div></details>
+</section><section class="card comparison-card"><div class="section-head"><h2>5s / 10s · Entry delay</h2><button class="text-button" id="exportCompare">↓ CSV</button></div><p class="hint">6 paper comparisons per signal; observed API quotes only.</p><div id="compareRows"></div></section><section class="card analysis-card">
+<div class="section-head"><h2>Zòn dinamik</h2><span class="hint">API / OHLC</span></div>
+<div class="levels"><div class="level res"><span>RESISTANCE</span><strong id="resistance">—</strong></div><div class="level sup"><span>SUPPORT</span><strong id="support">—</strong></div></div>
+<div class="zone-meta"><span id="zoneAge">Tann de bouji opoze</span><span id="warmup">0 pri</span></div>
+<details><summary>Detay bouji aktyèl</summary><div class="details-content"><div class="chart" aria-label="Bouji k ap fòme"><div class="line top"></div><div class="line bottom"></div><div id="wick"></div><div id="body"></div><span class="chart-label" id="candleLabel">Tann bouji</span><span class="chart-type">API samples</span></div><p id="ohlc" class="small">O — · H — · L — · C —</p></div></details>
+</section>
+<section class="card history-card"><div class="section-head"><h2>Bouji istorik</h2><span class="hint">API history</span></div><div class="history-counts"><div><strong id="histBars">—</strong><small>Bouji fèmen</small></div><div><strong id="histZones">—</strong><small>Zòn detekte</small></div></div><p id="historyStatus" class="hint">Tann lekti grafik la.</p><p id="repeatStatus" class="hint">Repeat Pattern: —</p><details><summary>Grafik ak zòn istorik</summary><div class="details-content"><canvas id="historyChart" width="320" height="144" aria-label="Bouji istorik ak dènye zòn vizyèl"></canvas><div id="historyRows" class="history-rows"></div><p class="small">M1: OHLC istorik API. 5s/10s: pri live ki deja resevwa; pa gen done envante.</p></div></details></section>
+<p class="footer">Cloud research · one shared pair · siyal eksperimantal, presizyon poko valide. Verifye pri ak latansi kont Pocket Option. Pa gen lòd otomatik.</p>
+</main><script src="api_panel.js"></script><script src="panel.js"></script></body></html>
